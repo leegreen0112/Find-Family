@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -5,11 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Find Family - AI 기반 실종 반려견 수색 플랫폼</title>
   
-  <!-- Leaflet 실제 지도 라이브러리 -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  
-  <!-- TensorFlow.js & MobileNet (실제 브라우저 AI 이미지 특징 추출 엔진) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"></script>
 
@@ -20,32 +18,25 @@
     header { text-align: center; background: #0f172a; color: white; padding: 30px 20px; border-radius: 16px; margin-bottom: 25px; }
     header h1 { margin: 0 0 8px 0; font-size: 1.8rem; }
     header p { margin: 0; color: #94a3b8; font-size: 0.95rem; }
-    
     .status-bar { background: #e0f2fe; color: #0369a1; padding: 12px 20px; border-radius: 10px; font-weight: bold; margin-bottom: 20px; text-align: center; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-    
     .card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
     .card h2 { margin-top: 0; font-size: 1.25rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; color: #0f172a; }
-    
     .form-group { margin-bottom: 14px; }
     label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 5px; color: #475569; }
     input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
-    
     .preview-box { width: 100%; height: 200px; border: 2px dashed #cbd5e1; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f8fafc; margin-top: 8px; }
     .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    
     button { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
     .btn-primary { background: #2563eb; color: white; }
     .btn-primary:hover { background: #1d4ed8; }
     .btn-success { background: #10b981; color: white; }
     .btn-success:hover { background: #059669; }
     .btn-sample { background: #64748b; color: white; font-size: 0.85rem; padding: 8px; margin-top: 6px; }
-
     .result-panel { margin-top: 20px; padding: 20px; border-radius: 12px; display: none; line-height: 1.6; }
     .res-pass { background: #ecfdf5; border: 2px solid #10b981; color: #065f46; }
     .res-fail { background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; }
-    
     #map { width: 100%; height: 380px; border-radius: 12px; margin-top: 15px; border: 1px solid #cbd5e1; }
     .log-list { margin-top: 15px; max-height: 180px; overflow-y: auto; font-size: 0.88rem; }
     .log-item { padding: 10px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
@@ -56,17 +47,19 @@
 <div class="container">
   <header>
     <h1>🐾 Find Family : AI 실종 반려견 수색 및 동선 예측 시스템</h1>
-    <p>CNN 시각 특징 추출(MobileNet) + GPS 거리 연산 + 박스플롯 이상치 필터링 기반 수색 플랫폼</p>
+    <p>사전학습 MobileNet 이미지 특징 비교 + GPS 거리·평균 이동 속도 계산 기반 수색 보조 플랫폼</p>
   </header>
 
-  <div id="ai-status" class="status-bar">⏳ 브라우저 내장 AI 모델(TensorFlow.js MobileNet)을 불러오는 중입니다...</div>
+  <div id="ai-status" class="status-bar">⏳ 사전학습된 MobileNet 모델을 불러오는 중입니다...</div>
+  <p style="font-size:0.88rem;color:#475569;margin:0 0 18px;">
+    안내: Kaggle 폴더 전체가 자동으로 학습되는 방식은 아닙니다. 데이터셋에서 사진 파일을 각각 선택해 기존 모델의 특징 비교를 시험할 수 있습니다.
+  </p>
 
   <div class="grid">
-    <!-- 1. 보호자 실종견 등록 섹션 -->
     <div class="card">
       <h2>1️⃣ 보호자: 실종 반려견 기준 데이터 등록</h2>
       <div class="form-group">
-        <label>실종견 이름 및 품종 (Kaggle Stanford Dogs 기준)</label>
+        <label>실종견 이름 및 품종</label>
         <input type="text" id="missing-name" value="초코 (토이푸들)" />
       </div>
       <div class="form-group">
@@ -74,25 +67,25 @@
         <input type="datetime-local" id="missing-time" />
       </div>
       <div class="form-group">
-        <label>실종 위치 좌표 (위도, 경도 - 기본값: 강남역)</label>
+        <label>실종 위치 좌표 (위도, 경도)</label>
         <div style="display: flex; gap: 8px;">
           <input type="number" step="0.0001" id="missing-lat" value="37.4979" placeholder="위도" />
           <input type="number" step="0.0001" id="missing-lng" value="127.0276" placeholder="경도" />
         </div>
       </div>
       <div class="form-group">
-        <label>실종견 기준 사진 업로드 (Kaggle 데이터셋 이미지 선택)</label>
+        <label>실종견 기준 사진 업로드</label>
         <input type="file" id="ref-image-input" accept="image/*" onchange="previewImage(this, 'ref-preview')" />
+        <div id="ref-file-status" style="font-size:0.82rem;color:#64748b;margin-top:5px;">아직 사진을 선택하지 않았습니다.</div>
         <div class="preview-box">
-          <img id="ref-preview" crossorigin="anonymous" src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400" alt="기준 사진" />
+          <img id="ref-preview" alt="기준 사진" />
         </div>
       </div>
-      <button class="btn-primary" onclick="registerMissingDog()">📍 실종 기준 위치 및 AI 특징 벡터 등록</button>
+      <button class="btn-primary" onclick="registerMissingDog()">📍 실종 기준 위치 등록</button>
     </div>
 
-    <!-- 2. 목격자 제보 및 AI 검증 섹션 -->
     <div class="card">
-      <h2>2️⃣ 목격자: 발견 사진 제보 및 실시간 AI 검증</h2>
+      <h2>2️⃣ 목격자: 발견 사진 제보 및 AI 검증</h2>
       <div class="form-group">
         <label>제보 발견 시각</label>
         <input type="datetime-local" id="report-time" />
@@ -104,29 +97,28 @@
           <input type="number" step="0.0001" id="report-lng" value="127.0245" placeholder="경도" />
         </div>
         <div style="display: flex; gap: 8px;">
-          <button type="button" class="btn-sample" onclick="setSampleCoord(37.5045, 127.0245, 1)">정상 제보 좌표 (신논현역, 0.8km)</button>
-          <button type="button" class="btn-sample" onclick="setSampleCoord(37.6584, 126.8320, 1)">이상치 제보 좌표 (고양시, 24km)</button>
+          <button type="button" class="btn-sample" onclick="setSampleCoord(37.5045, 127.0245, 1)">정상 제보 좌표</button>
+          <button type="button" class="btn-sample" onclick="setSampleCoord(37.6584, 126.8320, 1)">먼 거리 제보 좌표</button>
         </div>
       </div>
       <div class="form-group">
-        <label>목격 사진 업로드 (실제 강아지 사진 파일 업로드)</label>
+        <label>목격 사진 업로드</label>
         <input type="file" id="report-image-input" accept="image/*" onchange="previewImage(this, 'report-preview')" />
+        <div id="report-file-status" style="font-size:0.82rem;color:#64748b;margin-top:5px;">아직 사진을 선택하지 않았습니다.</div>
         <div class="preview-box">
-          <img id="report-preview" crossorigin="anonymous" src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400" alt="제보 사진" />
+          <img id="report-preview" alt="제보 사진" />
         </div>
       </div>
       <button class="btn-success" onclick="analyzeReport()">🔍 AI 유사도 분석 및 이상치 검증 실행</button>
     </div>
   </div>
 
-  <!-- AI 분석 결과 리포트 -->
   <div id="analysis-result" class="result-panel"></div>
 
-  <!-- 3. 실시간 수색 지도 시각화 -->
   <div class="card" style="margin-top: 20px;">
-    <h2>3️⃣ 실시간 수색 지도 및 검증된 제보 동선 (Leaflet GPS Map)</h2>
-    <p style="font-size: 0.9rem; color: #64748b; margin-top: 0;">
-      이진 분류(Class 1) 통과 및 박스플롯 정상 범위($Q_1 \sim Q_3$) 내 제보만 지도 핀과 경로로 반영됩니다.
+    <h2>3️⃣ 수색 지도 및 제보 동선</h2>
+    <p style="font-size: 0.9rem; color: #64748b;">
+      이미지 특징 유사도와 설정된 평균 이동 속도 기준을 모두 통과한 제보만 지도에 표시됩니다.
     </p>
     <div id="map"></div>
     <div class="log-list" id="report-logs"></div>
@@ -140,24 +132,26 @@
   let routeCoords = [];
   let polyline = null;
 
-  // 초기화: AI 모델 및 지도 로드
   window.onload = async function() {
     initTimeInputs();
     initMap();
+
     try {
       net = await mobilenet.load();
       const statusEl = document.getElementById('ai-status');
-      statusEl.innerText = "✅ AI 모델(CNN MobileNet) 로드 완료! Kaggle 강아지 사진을 업로드해 테스트하세요.";
+      statusEl.innerText = "✅ 사전학습 MobileNet 모델 로드 완료!";
       statusEl.style.background = "#dcfce7";
       statusEl.style.color = "#166534";
     } catch (e) {
-      document.getElementById('ai-status').innerText = "⚠️ AI 모델 로드 중 네트워크 지연이 발생했습니다. 새로고침해 주세요.";
+      document.getElementById('ai-status').innerText =
+        "⚠️ AI 모델 로드 실패. 인터넷 연결을 확인하고 새로고침해 주세요.";
+      console.error(e);
     }
   };
 
   function initTimeInputs() {
     const now = new Date();
-    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const oneHourAgo = new Date(now.getTime() - 3600000);
     document.getElementById('missing-time').value = toLocalISO(oneHourAgo);
     document.getElementById('report-time').value = toLocalISO(now);
   }
@@ -170,30 +164,94 @@
   function initMap() {
     const lat = parseFloat(document.getElementById('missing-lat').value);
     const lng = parseFloat(document.getElementById('missing-lng').value);
+
     map = L.map('map').setView([lat, lng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors'
     }).addTo(map);
+
     registerMissingDog(false);
   }
 
   function previewImage(input, imgId) {
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = document.getElementById(imgId);
-        img.removeAttribute('crossorigin');
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(input.files[0]);
+    const img = document.getElementById(imgId);
+    const statusId = imgId === 'ref-preview' ? 'ref-file-status' : 'report-file-status';
+    const status = document.getElementById(statusId);
+    const file = input.files && input.files[0];
+
+    img.dataset.userUploaded = 'false';
+    img.dataset.loaded = 'false';
+    img.dataset.fileName = '';
+
+    document.getElementById('analysis-result').style.display = 'none';
+
+    if (!file) {
+      status.innerText = '사진이 선택되지 않았습니다.';
+      img.removeAttribute('src');
+      return;
     }
+
+    if (!file.type.startsWith('image/')) {
+      status.innerText = '이미지 파일을 선택해 주세요.';
+      input.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+      img.onload = function() {
+        img.dataset.userUploaded = 'true';
+        img.dataset.loaded = 'true';
+        img.dataset.fileName = file.name;
+        status.innerText = `선택 완료: ${file.name} (${img.naturalWidth}×${img.naturalHeight})`;
+      };
+
+      img.onerror = function() {
+        img.dataset.loaded = 'false';
+        status.innerText = '사진을 불러오지 못했습니다. 다른 사진을 선택해 주세요.';
+      };
+
+      img.src = e.target.result;
+    };
+
+    reader.onerror = function() {
+      status.innerText = '파일을 읽지 못했습니다. 다시 선택해 주세요.';
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  async function waitForImage(img) {
+    if (!img || img.dataset.userUploaded !== 'true') {
+      throw new Error('기준 사진과 제보 사진을 각각 업로드해 주세요.');
+    }
+
+    if (!img.complete || img.naturalWidth === 0) {
+      if (typeof img.decode === 'function') {
+        await img.decode();
+      } else {
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error('사진을 불러오지 못했습니다.'));
+        });
+      }
+    }
+
+    if (!img.complete || img.naturalWidth === 0) {
+      throw new Error('사진이 아직 준비되지 않았습니다. 다시 선택해 주세요.');
+    }
+
+    return img;
   }
 
   function setSampleCoord(lat, lng, hoursAfter) {
     document.getElementById('report-lat').value = lat;
     document.getElementById('report-lng').value = lng;
+
     const mTime = new Date(document.getElementById('missing-time').value);
-    const rTime = new Date(mTime.getTime() + hoursAfter * 3600 * 1000);
+    const rTime = new Date(mTime.getTime() + hoursAfter * 3600000);
+
     document.getElementById('report-time').value = toLocalISO(rTime);
   }
 
@@ -202,131 +260,235 @@
     const lng = parseFloat(document.getElementById('missing-lng').value);
     const name = document.getElementById('missing-name').value;
 
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      if (alertUser) alert('올바른 실종 위치 좌표를 입력해 주세요.');
+      return;
+    }
+
     if (missingMarker) map.removeLayer(missingMarker);
     if (polyline) map.removeLayer(polyline);
 
     routeCoords = [[lat, lng]];
+
     missingMarker = L.marker([lat, lng]).addTo(map)
-      .bindPopup(`<b>🚨 실종 기준 위치</b><br>${name}<br>(${lat}, ${lng})`).openPopup();
+      .bindPopup(`<b>🚨 실종 기준 위치</b><br>${name}<br>(${lat}, ${lng})`);
+
     map.setView([lat, lng], 14);
 
-    if (alertUser) alert(`'${name}' 실종 기준 위치가 지도에 등록되었습니다.`);
+    if (alertUser) {
+      alert(`'${name}' 실종 기준 위치가 등록되었습니다.`);
+    }
   }
 
-  // Haversine 공식: 위도/경도 간 실제 거리(km) 계산
   function calcDistanceKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1 * Math.PI / 180) *
+      Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) ** 2;
+
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  // 코사인 유사도 계산 (CNN 특징 벡터 비교)
   function cosineSimilarity(vecA, vecB) {
-    let dot = 0, normA = 0, normB = 0;
+    if (!vecA || !vecB || vecA.length !== vecB.length || vecA.length === 0) {
+      throw new Error('두 사진의 특징 벡터 크기가 서로 다릅니다.');
+    }
+
+    let dot = 0;
+    let normA = 0;
+    let normB = 0;
+
     for (let i = 0; i < vecA.length; i++) {
       dot += vecA[i] * vecB[i];
       normA += vecA[i] * vecA[i];
       normB += vecB[i] * vecB[i];
     }
+
+    if (normA === 0 || normB === 0) {
+      throw new Error('사진 특징을 추출하지 못했습니다.');
+    }
+
     return dot / (Math.sqrt(normA) * Math.sqrt(normB));
   }
 
+  function vectorSignature(vec) {
+    const sampleCount = Math.min(8, vec.length);
+    const samples = [];
+
+    for (let i = 0; i < sampleCount; i++) {
+      const index = Math.floor(
+        i * (vec.length - 1) / Math.max(1, sampleCount - 1)
+      );
+      samples.push(Number(vec[index]).toFixed(4));
+    }
+
+    return samples.join(', ');
+  }
+
   async function analyzeReport() {
-    if (!net) { alert("AI 모델이 아직 로딩 중입니다. 잠시 후 다시 눌러주세요."); return; }
+    const button = document.querySelector('.btn-success');
+    const originalButtonText = button.innerText;
 
-    const mLat = parseFloat(document.getElementById('missing-lat').value);
-    const mLng = parseFloat(document.getElementById('missing-lng').value);
-    const rLat = parseFloat(document.getElementById('report-lat').value);
-    const rLng = parseFloat(document.getElementById('report-lng').value);
-    const mTime = new Date(document.getElementById('missing-time').value);
-    const rTime = new Date(document.getElementById('report-time').value);
-
-    // 1. 결측치 검증
-    if (isNaN(rLat) || isNaN(rLng) || isNaN(rTime.getTime())) {
-      alert("❌ 결측치 오류: GPS 좌표 또는 제보 시각이 누락되어 데이터 행이 삭제되었습니다.");
-      return;
-    }
-
-    // 2. 시간차 및 이동거리 계산
-    const diffHours = (rTime - mTime) / (1000 * 60 * 60);
-    if (diffHours <= 0) {
-      alert("⚠️ 오류: 제보 시각은 실종 시각 이후여야 합니다.");
-      return;
-    }
-    const distKm = calcDistanceKm(mLat, mLng, rLat, rLng);
-    const speedKmh = distKm / diffHours;
-
-    // 3. CNN 특징 벡터 추출 및 코사인 유사도 분석
-    const refImg = document.getElementById('ref-preview');
-    const repImg = document.getElementById('report-preview');
-    
-    const refActivation = net.infer(refImg, true);
-    const repActivation = net.infer(repImg, true);
-    const refVec = await refActivation.data();
-    const repVec = await repActivation.data();
-    const predictions = await net.classify(repImg);
-
-    const similarity = cosineSimilarity(refVec, repVec);
-    const simPercent = (similarity * 100).toFixed(1);
-    const topLabel = predictions[0] ? predictions[0].className.split(',')[0] : "Unknown";
-
-    // 판별 기준 (이진 분류 임계값 65%, 물리적 이동 한계 시속 8km/h)
-    const isVisualMatch = similarity >= 0.65;
-    const isNotOutlier = speedKmh <= 8.0;
+    button.disabled = true;
+    button.innerText = '분석 중...';
 
     const panel = document.getElementById('analysis-result');
-    panel.style.display = 'block';
+    panel.style.display = 'none';
 
-    if (isVisualMatch && isNotOutlier) {
-      panel.className = "result-panel res-pass";
-      panel.innerHTML = `
-        <h3 style="margin-top:0;">✅ [검증 승인] 유효 실종견 제보로 판별됨 (Class 1)</h3>
+    let refActivation = null;
+    let repActivation = null;
+
+    try {
+      if (!net) {
+        throw new Error('AI 모델이 아직 로딩 중입니다. 위쪽 상태를 확인해 주세요.');
+      }
+
+      const mLat = parseFloat(document.getElementById('missing-lat').value);
+      const mLng = parseFloat(document.getElementById('missing-lng').value);
+      const rLat = parseFloat(document.getElementById('report-lat').value);
+      const rLng = parseFloat(document.getElementById('report-lng').value);
+
+      const mTime = new Date(document.getElementById('missing-time').value);
+      const rTime = new Date(document.getElementById('report-time').value);
+
+      if (![mLat, mLng, rLat, rLng].every(Number.isFinite) ||
+          Math.abs(mLat) > 90 || Math.abs(rLat) > 90 ||
+          Math.abs(mLng) > 180 || Math.abs(rLng) > 180 ||
+          isNaN(mTime.getTime()) || isNaN(rTime.getTime())) {
+        throw new Error('실종·제보 위치와 시각을 올바르게 입력해 주세요.');
+      }
+
+      const diffHours = (rTime - mTime) / 3600000;
+
+      if (diffHours <= 0) {
+        throw new Error('제보 시각은 실종 시각 이후여야 합니다.');
+      }
+
+      const refImg = await waitForImage(document.getElementById('ref-preview'));
+      const repImg = await waitForImage(document.getElementById('report-preview'));
+
+      const distKm = calcDistanceKm(mLat, mLng, rLat, rLng);
+      const speedKmh = distKm / diffHours;
+
+      refActivation = net.infer(refImg, true);
+      repActivation = net.infer(repImg, true);
+
+      const [refVec, repVec, predictions] = await Promise.all([
+        refActivation.data(),
+        repActivation.data(),
+        net.classify(repImg)
+      ]);
+
+      const similarity = cosineSimilarity(refVec, repVec);
+
+      if (!Number.isFinite(similarity)) {
+        throw new Error('이미지 특징 비교에 실패했습니다.');
+      }
+
+      const simPercent = (similarity * 100).toFixed(2);
+      const topLabel = predictions[0]
+        ? predictions[0].className.split(',')[0]
+        : 'Unknown';
+
+      const isVisualMatch = similarity >= 0.65;
+      const isNotOutlier = speedKmh <= 8.0;
+
+      panel.style.display = 'block';
+
+      const details = `
         <ul>
-          <li><b>CNN 시각 특징 일치율:</b> ${simPercent}% (인식 품종: ${topLabel}) ➔ 기준치(65%) 통과</li>
-          <li><b>경과 시간 및 이동 거리:</b> 실종 후 ${diffHours.toFixed(1)}시간 경과 / 이동 거리 <b>${distKm.toFixed(2)} km</b> (평균 시속 ${speedKmh.toFixed(1)} km/h)</li>
-          <li><b>박스플롯 이상치 검증:</b> 정상 범위($Q_1 \\sim Q_3$) 내 유효 이동 좌표 확인</li>
-          <li><b>조치 결과:</b> 실시간 수색 지도에 제보 핀 및 예측 동선 업데이트 완료 📍</li>
+          <li><b>기준 사진:</b> ${refImg.dataset.fileName}</li>
+          <li><b>제보 사진:</b> ${repImg.dataset.fileName}</li>
+          <li><b>이미지 특징 유사도:</b> ${simPercent}%</li>
+          <li><b>제보 사진 분류 결과:</b> ${topLabel}</li>
+          <li><b>특징 벡터 길이:</b> ${refVec.length}개</li>
+          <li><b>기준 사진 특징값 일부:</b> ${vectorSignature(refVec)}</li>
+          <li><b>제보 사진 특징값 일부:</b> ${vectorSignature(repVec)}</li>
+          <li><b>경과 시간:</b> ${diffHours.toFixed(1)}시간</li>
+          <li><b>직선거리:</b> ${distKm.toFixed(2)}km</li>
+          <li><b>평균 이동 속도:</b> ${speedKmh.toFixed(1)}km/h</li>
         </ul>
       `;
-      addMarkerToMap(rLat, rLng, distKm, simPercent);
-      addLog(`✅ 승인 | 거리 ${distKm.toFixed(2)}km | 유사도 ${simPercent}%`);
-    } else {
-      panel.className = "result-panel res-fail";
-      let reason = !isVisualMatch
-        ? `시각 특징 일치율(${simPercent}%)이 임계값(65%) 미만으로 다른 개체(Class 0)로 분류됨`
-        : `경과 시간(${diffHours.toFixed(1)}시간) 대비 이동 거리(${distKm.toFixed(2)}km, 시속 ${speedKmh.toFixed(1)}km/h)가 박스플롯 상한선을 초과한 물리적 이상치로 식별됨`;
-      
-      panel.innerHTML = `
-        <h3 style="margin-top:0;">❌ [검증 차단] 허위·오제보 데이터 필터링됨</h3>
-        <ul>
-          <li><b>CNN 시각 특징 일치율:</b> ${simPercent}% (인식 품종: ${topLabel})</li>
-          <li><b>계산된 이동 거리:</b> ${distKm.toFixed(2)} km (경과 ${diffHours.toFixed(1)}시간)</li>
-          <li><b>차단 사유:</b> ${reason}</li>
-          <li><b>조치 결과:</b> 수색 지도 반영 대상에서 자동 제거 ⚠️</li>
-        </ul>
-      `;
-      addLog(`❌ 차단 | 거리 ${distKm.toFixed(2)}km | 유사도 ${simPercent}%`);
+
+      if (isVisualMatch && isNotOutlier) {
+        panel.className = 'result-panel res-pass';
+        panel.innerHTML = `
+          <h3>✅ [기준 통과] 추가 확인이 필요한 제보</h3>
+          ${details}
+          <p>※ 65%와 시속 8km는 프로그램에 설정한 시험용 기준입니다. 이 결과만으로 같은 강아지임을 확정할 수 없습니다.</p>
+        `;
+
+        addMarkerToMap(rLat, rLng, distKm, simPercent);
+        addLog(`기준 통과 | 거리 ${distKm.toFixed(2)}km | 유사도 ${simPercent}%`);
+      } else {
+        panel.className = 'result-panel res-fail';
+
+        const reasons = [];
+        if (!isVisualMatch) reasons.push('이미지 특징 유사도가 65% 미만');
+        if (!isNotOutlier) reasons.push('평균 이동 속도가 시속 8km 초과');
+
+        panel.innerHTML = `
+          <h3>⚠️ [기준 미통과] 자동 반영하지 않은 제보</h3>
+          ${details}
+          <p><b>미통과 이유:</b> ${reasons.join(', ')}</p>
+          <p>※ 유사도는 이미지 특징 벡터의 수학적 유사도이며, 개체 식별을 보장하지 않습니다.</p>
+        `;
+
+        addLog(`기준 미통과 | 거리 ${distKm.toFixed(2)}km | 유사도 ${simPercent}%`);
+      }
+
+    } catch (e) {
+      alert(e.message || '분석 중 오류가 발생했습니다.');
+      console.error(e);
+    } finally {
+      if (refActivation) refActivation.dispose();
+      if (repActivation) repActivation.dispose();
+
+      button.disabled = false;
+      button.innerText = originalButtonText;
     }
   }
 
   function addMarkerToMap(lat, lng, distKm, simPercent) {
     L.marker([lat, lng]).addTo(map)
-      .bindPopup(`<b>📍 승인된 목격 제보</b><br>이동거리: ${distKm.toFixed(2)}km<br>AI 유사도: ${simPercent}%`).openPopup();
+      .bindPopup(
+        `<b>📍 승인된 목격 제보</b><br>이동거리: ${distKm.toFixed(2)}km<br>AI 유사도: ${simPercent}%`
+      );
+
     routeCoords.push([lat, lng]);
+
     if (polyline) map.removeLayer(polyline);
-    polyline = L.polyline(routeCoords, { color: '#10b981', weight: 4, dashArray: '8, 8' }).addTo(map);
+
+    polyline = L.polyline(routeCoords, {
+      color: '#10b981',
+      weight: 4,
+      dashArray: '8, 8'
+    }).addTo(map);
+
     map.fitBounds(polyline.getBounds(), { padding: [40, 40] });
   }
 
-  function addLog(text) {
+  function addLog(message) {
     const logBox = document.getElementById('report-logs');
     const div = document.createElement('div');
+
     div.className = 'log-item';
-    div.innerHTML = `<span>${text}</span><span>${new Date().toLocaleTimeString()}</span>`;
+
+    const messageSpan = document.createElement('span');
+    messageSpan.textContent = message;
+
+    const timeSpan = document.createElement('span');
+    timeSpan.textContent = new Date().toLocaleTimeString();
+
+    div.appendChild(messageSpan);
+    div.appendChild(timeSpan);
+
     logBox.prepend(div);
   }
 </script>
